@@ -110,10 +110,20 @@ local function UpdateWarning()
 
     -- Claw costs 25, Bite costs 35. With 2/2 Bestial Discipline,
     -- estimate 6 focus/sec; leave a quarter-second safety buffer.
-    -- Reserve the last 1.5 seconds for Bite's global cooldown.
+    -- At readiness or during the final GCD, require the full 60 focus.
+    -- Otherwise credit estimated regeneration before Bite becomes ready.
+    local required = left <= 1.5 and 60 or math.max(25, math.ceil(60 - 6 * math.max(0, left - 0.25)))
+    -- Prefer directly readable focus out of combat; use native curves in combat.
+    local readable = pcall(function()
+        local focus = UnitPower("pet", Enum.PowerType.Focus)
+        if focus >= required then
+            biteBar:SetStatusBarColor(0.12, 0.72, 0.25)
+        else
+            biteBar:SetStatusBarColor(0.85, 0.12, 0.12)
+        end
+    end)
+    if readable then return end
     biteBar:SetStatusBarColor(0.85, 0.12, 0.12)
-    if left <= 1.5 then return end
-    local required = math.max(25, math.ceil(60 - 6 * math.max(0, left - 0.25)))
     local success = pcall(function()
         if not curve then
             curve = C_CurveUtil.CreateColorCurve()
@@ -123,10 +133,11 @@ local function UpdateWarning()
             curve:ClearPoints()
             curve:AddPoint(0, RED)
             curve:AddPoint(required / 100, GREEN)
+            curve:AddPoint(1, GREEN)
             previousThreshold = required
         end
         local color = UnitPowerPercent("pet", Enum.PowerType.Focus, false, curve)
-        biteBar:GetStatusBarTexture():SetVertexColor(color:GetRGBA())
+        biteBar:SetStatusBarColor(color:GetRGBA())
     end)
     if not success then
         -- Older clients may expose plain focus without the curve API.
