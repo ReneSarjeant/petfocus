@@ -97,39 +97,46 @@ local function PollCooldown()
         end
     end
 end
+-- Focus is restricted in combat in Forever. Let the native API evaluate
+-- the threshold and pass the resulting color straight to the texture.
+local GREEN = CreateColor(0.12, 0.72, 0.25, 1)
+local RED = CreateColor(0.85, 0.12, 0.12, 1)
+local curve, previousThreshold
 local function UpdateWarning()
-    -- Cooldown errors cannot prevent the warning or original focus display.
     pcall(PollCooldown)
     local left = math.max(0, math.min(10, expires - GetTime()))
-    local ok, focus = pcall(function()
-        local value = UnitPower("pet", Enum.PowerType.Focus)
-        -- Arithmetic probe: do not discard ordinary readable focus values.
-        return value + 0
-    end)
-    -- Fallback is explicitly time-based, not a focus guarantee.
-    local safe = left > 5
-    local estimated = true
-    if ok then
-        local success, result = pcall(function()
-            local regen = math.max(0, math.floor((left - 0.25) / 2)) * 12
-            return left > 1.5 and focus >= 25 and focus - 25 + regen >= 35
-        end)
-        if success and not (type(issecretvalue) == "function" and issecretvalue(result)) then
-            safe = result
-            estimated = false
+    biteBar:SetValue(left > 0 and left or 10)
+    warning:SetFormattedText(left > 0 and "Bite %.1f | Claw" or "Bite %.1f | READY", left)
+
+    -- Claw costs 25, Bite costs 35. With 2/2 Bestial Discipline,
+    -- estimate 6 focus/sec; leave a quarter-second safety buffer.
+    -- Reserve the last 1.5 seconds for Bite's global cooldown.
+    biteBar:SetStatusBarColor(0.85, 0.12, 0.12)
+    if left <= 1.5 then return end
+    local required = math.max(25, math.ceil(60 - 6 * math.max(0, left - 0.25)))
+    local success = pcall(function()
+        if not curve then
+            curve = C_CurveUtil.CreateColorCurve()
+            curve:SetType(Enum.LuaCurveType.Step)
         end
+        if previousThreshold ~= required then
+            curve:ClearPoints()
+            curve:AddPoint(0, RED)
+            curve:AddPoint(required / 100, GREEN)
+            previousThreshold = required
+        end
+        local color = UnitPowerPercent("pet", Enum.PowerType.Focus, false, curve)
+        biteBar:GetStatusBarTexture():SetVertexColor(color:GetRGBA())
+    end)
+    if not success then
+        -- Older clients may expose plain focus without the curve API.
+        pcall(function()
+            local focus = UnitPower("pet", Enum.PowerType.Focus)
+            if focus >= required then
+                biteBar:SetStatusBarColor(0.12, 0.72, 0.25)
+            end
+        end)
     end
-    local message
-    if left <= 0 then
-        message = "BITE READY"
-        biteBar:SetValue(10)
-    else
-        message = safe and (estimated and "CLAW? (TIME)" or "CLAW") or "STOP CLAW"
-        biteBar:SetValue(left)
-    end
-    if safe then biteBar:SetStatusBarColor(0.12, 0.72, 0.25)
-    else biteBar:SetStatusBarColor(0.85, 0.12, 0.12) end
-    warning:SetFormattedText("Bite %.1f | %s", left, message)
 end
 local ticker = CreateFrame("Frame", nil, anchor)
 local elapsed = 0
