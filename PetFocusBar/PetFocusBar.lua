@@ -171,17 +171,15 @@ local function Readable(value)
     return value
 end
 
-local function GetPetThreat()
-    local enemy = "pettarget"
-    if not Readable(UnitCanAttack("player", enemy)) then
-        enemy = "target"
-        if not Readable(UnitCanAttack("player", enemy)) then
-            return UNKNOWN, 0, "Pet Threat  |  No hostile target"
-        end
-    end
+local function SameUnit(first, second)
+    if type(UnitIsUnit) ~= "function" then return false end
+    local ok, same = pcall(UnitIsUnit, first, second)
+    return ok and Readable(same) == true
+end
 
+local function ReadPetThreat(enemy)
     local percent
-    local highThreat
+    local highThreat, hasStatus
     if type(UnitDetailedThreatSituation) == "function" then
         local ok, tanking, status, scaledPercent = pcall(UnitDetailedThreatSituation, "pet", enemy)
         if ok then
@@ -190,6 +188,7 @@ local function GetPetThreat()
                 return AGGRO, 100, "Pet Threat  |  AGGRO"
             end
             highThreat = status == 1
+            hasStatus = status == 0
             percent = Readable(scaledPercent)
         end
     end
@@ -201,6 +200,7 @@ local function GetPetThreat()
             status = Readable(status)
             if status == 2 or status == 3 then return AGGRO, 100, "Pet Threat  |  AGGRO" end
             highThreat = highThreat or status == 1
+            hasStatus = hasStatus or status == 0
         end
     end
 
@@ -210,6 +210,44 @@ local function GetPetThreat()
     end
     if highThreat then return NEAR, 100, "Pet Threat  |  High" end
 
+    if hasStatus then return UNKNOWN, 0, "Pet Threat  |  No aggro" end
+end
+
+local nameplateUnits = {}
+for index = 1, 40 do
+    nameplateUnits[index] = "nameplate" .. index
+end
+
+local function GetPetThreat()
+    local enemy = "pettarget"
+    local targetingToken = "pettargettarget"
+    if Readable(UnitCanAttack("player", "target"))
+        and (SameUnit("target", enemy) or not Readable(UnitCanAttack("player", enemy))) then
+        enemy, targetingToken = "target", "targettarget"
+    end
+    if not Readable(UnitCanAttack("player", enemy)) then
+        return UNKNOWN, 0, "Pet Threat  |  No hostile target"
+    end
+
+    local color, value, label = ReadPetThreat(enemy)
+    if color and color ~= UNKNOWN then return color, value, label end
+
+    -- Threat readability can depend on the unit token used for the same enemy.
+    for _, plate in ipairs(nameplateUnits) do
+        if SameUnit(plate, enemy) then
+            local plateColor, plateValue, plateLabel = ReadPetThreat(plate)
+            if plateColor and (plateColor ~= UNKNOWN or not color) then
+                return plateColor, plateValue, plateLabel
+            end
+            break
+        end
+    end
+
+    if color then return color, value, label end
+    -- Target-of-target is an observation, separate from confirmed threat.
+    if SameUnit(targetingToken, "pet") then
+        return AGGRO, 100, "Pet Threat  |  Targeting pet"
+    end
     return UNKNOWN, 0, "Pet Threat  |  Unavailable"
 end
 
