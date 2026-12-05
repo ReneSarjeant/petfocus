@@ -149,6 +149,82 @@ local function UpdateWarning()
         end)
     end
 end
+local threatBar = CreateFrame("StatusBar", nil, anchor)
+threatBar:SetSize(210, 20)
+threatBar:SetPoint("TOP", biteBar, "BOTTOM", 0, -3)
+threatBar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+threatBar:SetMinMaxValues(0, 100)
+local threatBackground = threatBar:CreateTexture(nil, "BACKGROUND")
+threatBackground:SetAllPoints()
+threatBackground:SetColorTexture(0.08, 0.08, 0.08, 0.9)
+local threatLabel = threatBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+threatLabel:SetPoint("CENTER")
+
+local SAFE = {0.12, 0.72, 0.25}
+local NEAR = {1, 0.82, 0.15}
+local AGGRO = {0.85, 0.12, 0.12}
+local UNKNOWN = {0.55, 0.55, 0.55}
+local WARNING_PERCENT = 80
+
+local function Readable(value)
+    if type(issecretvalue) == "function" and issecretvalue(value) then return nil end
+    return value
+end
+
+local function GetPetThreat()
+    local enemy = "pettarget"
+    if not Readable(UnitCanAttack("player", enemy)) then
+        enemy = "target"
+        if not Readable(UnitCanAttack("player", enemy)) then
+            return UNKNOWN, 0, "Pet Threat  |  No hostile target"
+        end
+    end
+
+    local percent
+    local highThreat
+    if type(UnitDetailedThreatSituation) == "function" then
+        local ok, tanking, status, scaledPercent = pcall(UnitDetailedThreatSituation, "pet", enemy)
+        if ok then
+            status = Readable(status)
+            if Readable(tanking) == true or status == 2 or status == 3 then
+                return AGGRO, 100, "Pet Threat  |  AGGRO"
+            end
+            highThreat = status == 1
+            percent = Readable(scaledPercent)
+        end
+    end
+
+    -- The client can expose the threat state while restricting exact values.
+    if type(UnitThreatSituation) == "function" then
+        local ok, status = pcall(UnitThreatSituation, "pet", enemy)
+        if ok then
+            status = Readable(status)
+            if status == 2 or status == 3 then return AGGRO, 100, "Pet Threat  |  AGGRO" end
+            highThreat = highThreat or status == 1
+        end
+    end
+
+    if type(percent) == "number" then
+        local color = (highThreat or percent >= WARNING_PERCENT) and NEAR or SAFE
+        return color, math.max(0, math.min(100, percent)), ("Pet Threat  |  %.0f%%"):format(percent)
+    end
+    if highThreat then return NEAR, 100, "Pet Threat  |  High" end
+
+    return UNKNOWN, 0, "Pet Threat  |  Unavailable"
+end
+
+local function UpdateThreatBar()
+    local ok, color, value, text = pcall(GetPetThreat)
+    if not ok then
+        color, value, text = UNKNOWN, 0, "Pet Threat  |  Unavailable"
+    end
+    threatBar:SetStatusBarColor(unpack(color))
+    threatBar:SetValue(value)
+    threatLabel:SetText(text)
+end
+
+UpdateThreatBar()
+
 local ticker = CreateFrame("Frame", nil, anchor)
 local elapsed = 0
 ticker:SetScript("OnUpdate", function(_, dt)
@@ -156,6 +232,7 @@ ticker:SetScript("OnUpdate", function(_, dt)
     if elapsed >= 0.1 then
         elapsed = 0
         pcall(UpdateWarning)
+        UpdateThreatBar()
     end
 end)
 local castEvents = CreateFrame("Frame")
