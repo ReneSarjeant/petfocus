@@ -1,6 +1,6 @@
 # Pet Focus Bar
 
-**World of Warcraft: Forever · Version 1.2.5**
+**World of Warcraft: Forever · Version 1.3.0**
 
 Pet Focus Bar shows your hunter pet’s Focus and tracks Bite’s cooldown. The lower bar helps you decide when to use Claw while saving enough Focus for Bite. You control both abilities.
 
@@ -26,9 +26,21 @@ The **orange bar** shows current and maximum Focus. The lower bar displays Bite�
 
 For example, if you see `Bite 0.0 | READY` in red with 40 Focus, you have enough for Bite alone. Use Bite first.
 
+## Bestial Discipline
+
+Hover over the orange bar to see the rank, how it was selected and estimated Focus per second. Automatic detection checks the active talent tree at login and after talent or specialization changes. Allow a few seconds after switching builds.
+
+- `/pfb bd` rechecks and prints the current setting.
+- `/pfb bd auto` returns to automatic detection (the default).
+- `/pfb bd 0` or `/pfb bd off` uses 0/2 and 5 Focus per second.
+- `/pfb bd 1` uses 1/2 and 5.5 Focus per second.
+- `/pfb bd 2` or `/pfb bd on` uses 2/2 and 6 Focus per second.
+
+Manual settings persist per character across spec changes until you select auto. They only change the Claw recommendation. They never change your talents. If the tooltip shows **unknown (Fallback)**, the addon could not read your rank and uses 5 Focus per second. Try `/pfb bd` out of combat or set the rank manually.
+
 ## How the estimate works
 
-The addon assumes Claw costs 25 Focus, Bite costs 35, and **2/2 Bestial Discipline** provides an estimated 6 Focus per second. It allows a quarter-second safety margin. With 1.5 seconds or less remaining, including when Bite is ready, green requires the full 60 Focus. Different talents or other abilities spending Focus can change the outcome.
+The addon assumes Claw costs 25 Focus, Bite costs 35, and each Bestial Discipline rank adds an estimated 0.5 Focus per second to the base rate of 5. It allows a quarter-second safety margin. With 1.5 seconds or less remaining, including when Bite is ready, green requires the full 60 Focus. Different talents or other abilities spending Focus can change the outcome.
 
 ## Testing and troubleshooting
 
