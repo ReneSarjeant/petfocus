@@ -56,7 +56,7 @@ If the test works but a real Bite does not start the timer, check that your pet 
 
 ## Credits
 
-ChatGPT (OpenAI) created this addon for Bryan Hinkel.
+Created by OpenAI and Rene Sarjeant.
 
 ## License
 
