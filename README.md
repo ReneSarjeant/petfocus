@@ -2,7 +2,11 @@
 
 **World of Warcraft: Forever · Version 1.3.0**
 
-Pet Focus Bar shows your hunter pet’s Focus and tracks Bite’s cooldown. The lower bar helps you decide when to use Claw while saving enough Focus for Bite. You control both abilities.
+**Make every Bite count.**
+
+Pet Focus Bar helps hunters time Bite and Claw manually. The orange bar shows how much Focus your pet has. The lower bar counts down to the next Bite. Green means you can likely fit in a Claw without delaying Bite. Red means save your Focus. You choose when to use each ability.
+
+By default, the addon automatically detects your **Bestial Discipline** rank and adjusts the Claw recommendation when you switch builds. Hover over the orange bar to check your rank and estimated Focus regeneration.
 
 ## Installation
 
