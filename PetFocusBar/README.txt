@@ -1,0 +1,47 @@
+Pet Focus Bar
+
+World of Warcraft: Forever · Version 1.2.5
+
+Pet Focus Bar shows your hunter pet’s Focus and tracks Bite’s cooldown. The lower bar helps you decide when to use Claw while saving enough Focus for Bite. You control both abilities.
+
+Installation
+
+1. Exit WoW. If you downloaded the GitHub ZIP, extract it and open the extracted folder.
+2. Copy the inner PetFocusBar folder into World of Warcraft\_forever_\Interface\AddOns\.
+3. Check that PetFocusBar.toc and PetFocusBar.lua sit directly inside AddOns\PetFocusBar\.
+4. Start WoW, enable Pet Focus Bar in the AddOns menu, and summon your pet. For the cooldown check, put Bite on your pet’s action bar.
+
+Moving the bars
+
+The bars appear below the center of the screen while your pet is summoned. Hold Shift and drag the orange bar with the left mouse button. Both bars move together. Release the mouse button to save the position for that character.
+
+Reading the bars
+
+The orange bar shows current and maximum Focus. The lower bar displays Bite’s remaining cooldown in seconds. Read its color and text together.
+
+- Green means the addon estimates you can spend Focus on one Claw and still afford Bite when its cooldown ends.
+- Red means hold Claw and save Focus. The bar can also stay red if the game restricts access to Focus data.
+- Claw appears throughout the Bite countdown, even when the bar is red. Check the color before using Claw.
+- READY means the Bite timer has expired. Check the orange bar for at least 35 Focus before using Bite.
+
+For example, if you see Bite 0.0 | READY in red with 40 Focus, you have enough for Bite alone. Use Bite first.
+
+How the estimate works
+
+The addon assumes Claw costs 25 Focus, Bite costs 35, and 2/2 Bestial Discipline provides an estimated 6 Focus per second. It allows a quarter-second safety margin. With 1.5 seconds or less remaining, including when Bite is ready, green requires the full 60 Focus. Different talents or other abilities spending Focus can change the outcome.
+
+Testing and troubleshooting
+
+- /pfb test starts a 10-second display test without casting Bite. Summon your pet first so you can see the bars.
+- /pfb debug toggles pet spell ID messages in chat. Use it once, have your pet cast Bite, then run it again to turn logging off.
+- /pfb prints the available commands.
+
+If the test works but a real Bite does not start the timer, check that your pet knows Bite and that Bite is on the pet action bar. The addon listens for successful pet casts and also checks action bar cooldowns. The action bar check looks for the English name “Bite.”
+
+Credits
+
+ChatGPT (OpenAI) created this addon for Bryan Hinkel.
+
+License
+
+MIT. See LICENSE in the repository root.
