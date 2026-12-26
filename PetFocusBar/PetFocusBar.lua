@@ -64,6 +64,81 @@ events:SetScript("OnEvent", function(self, event)
     UpdateBar()
 end)
 
+-- Detect the active rank outside the per-frame Focus update.
+local rank, source, regen = nil, "Waiting for talents", 5
+local function valid(n) return n == 0 or n == 1 or n == 2 end
+local function detect()
+    local id = C_ClassTalents.GetActiveConfigID()
+    if not id then return end
+    local config = C_Traits.GetConfigInfo(id)
+    local spellName = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(19590)
+    for _,tree in ipairs(config.treeIDs) do
+        for _,nodeID in ipairs(C_Traits.GetTreeNodes(tree)) do
+            local node = C_Traits.GetNodeInfo(id, nodeID)
+            for _,entryID in ipairs(node and node.entryIDs or {}) do
+                local info = C_Traits.GetEntryInfo(id, entryID)
+                local def = info and info.definitionID and C_Traits.GetDefinitionInfo(info.definitionID)
+                local spell = def and def.spellID
+                if spell and (spell == 19589 or spell == 19590 or
+                    (spellName and C_Spell.GetSpellName(spell) == spellName)) then
+                    local active = node.activeEntry
+                    if active and active.entryID ~= entryID then return 0 end
+                    if active and valid(active.rank) then return active.rank end
+                    if valid(node.currentRank) then return node.currentRank end
+                    if valid(node.ranksPurchased) then return node.ranksPurchased end
+                end
+            end
+        end
+    end
+end
+local function status()
+    return ("Bestial Discipline  %s  (%s)   |   %.1f Focus/sec estimated"):format(
+        rank and rank.."/2" or "unknown", source, regen)
+end
+local function tooltip(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Pet Focus Bar")
+    GameTooltip:AddLine(status(), 1, 1, 1)
+    GameTooltip:AddLine("Shift + left drag to move", .8, .8, .8)
+    GameTooltip:AddLine("/pfb bd auto, 0, 1 or 2", .8, .8, .8)
+    GameTooltip:Show()
+end
+anchor:SetScript("OnEnter", tooltip)
+anchor:SetScript("OnLeave", function(self)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+end)
+local function refresh()
+    if valid(PetFocusBarBD) then
+        rank, source = PetFocusBarBD, "Manual"
+    else
+        local ok, value = pcall(detect)
+        rank = ok and valid(value) and value or nil
+        source = rank and "Automatic" or "Fallback"
+    end
+    regen = 5 + (rank or 0) * 0.5
+    if GameTooltip:IsOwned(anchor) then tooltip(anchor) end
+end
+local talents = CreateFrame("Frame")
+local pending
+local function schedule()
+    if pending then return end
+    pending = true
+    C_Timer.After(0.5, function()
+        pending = false
+        refresh()
+        if not rank then C_Timer.After(3, refresh) end
+    end)
+end
+for _,event in ipairs({"PLAYER_ENTERING_WORLD", "PLAYER_TALENT_UPDATE",
+    "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED",
+    "TRAIT_CONFIG_UPDATED", "TRAIT_CONFIG_LIST_UPDATED", "PLAYER_REGEN_ENABLED"}) do
+    pcall(talents.RegisterEvent, talents, event)
+end
+talents:SetScript("OnEvent", function(_, event, unit)
+    if event == "PLAYER_SPECIALIZATION_CHANGED" and unit and unit ~= "player" then return end
+    schedule()
+end)
+
 -- Independent Bite timer. The original focus bar above is unchanged.
 local biteBar = CreateFrame("StatusBar", nil, anchor)
 biteBar:SetSize(210, 20)
@@ -108,11 +183,10 @@ local function UpdateWarning()
     biteBar:SetValue(left > 0 and left or 10)
     warning:SetFormattedText(left > 0 and "Bite %.1f | Claw" or "Bite %.1f | READY", left)
 
-    -- Claw costs 25, Bite costs 35. With 2/2 Bestial Discipline,
-    -- estimate 6 focus/sec; leave a quarter-second safety buffer.
+    -- Claw costs 25, Bite costs 35. Use the selected regeneration rate and leave a quarter-second safety buffer.
     -- At readiness or during the final GCD, require the full 60 focus.
     -- Otherwise credit estimated regeneration before Bite becomes ready.
-    local required = left <= 1.5 and 60 or math.max(25, math.ceil(60 - 6 * math.max(0, left - 0.25)))
+    local required = left <= 1.5 and 60 or math.max(25, math.ceil(60 - regen * math.max(0, left - 0.25)))
     -- Prefer directly readable focus out of combat; use native curves in combat.
     local readable = pcall(function()
         local focus = UnitPower("pet", Enum.PowerType.Focus)
@@ -174,7 +248,17 @@ castEvents:SetScript("OnEvent", function(_, event, ...)
 end)
 SLASH_PETFOCUSBAR1 = "/pfb"
 SlashCmdList.PETFOCUSBAR = function(msg)
-    if msg == "test" then expires = GetTime() + 10
+    msg = msg:lower():match("^%s*(.-)%s*$")
+    local choice = msg:match("^bd%s+(%w+)$")
+    if msg == "bd" or choice then
+        if choice == "auto" then PetFocusBarBD = nil
+        elseif choice == "on" then PetFocusBarBD = 2
+        elseif choice == "off" then PetFocusBarBD = 0
+        elseif choice and valid(tonumber(choice)) then PetFocusBarBD = tonumber(choice)
+        elseif choice then print("/pfb bd auto, off, on, 0, 1 or 2") return end
+        refresh()
+        print("PetFocusBar: "..status())
+    elseif msg == "test" then expires = GetTime() + 10
     elseif msg == "debug" then debugMode = not debugMode; print("PetFocusBar debug:", debugMode)
-    else print("PetFocusBar: /pfb test or /pfb debug") end
+    else print("PetFocusBar: /pfb bd [auto|0|1|2|off|on], /pfb test, /pfb debug") end
 end
