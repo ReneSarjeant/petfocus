@@ -1,6 +1,6 @@
 Pet Focus Bar
 
-World of Warcraft: Forever · Version 1.3.0
+World of Warcraft: Forever · Version 1.4.0
 
 Make every Bite count.
 
@@ -17,7 +17,7 @@ Installation
 
 Moving the bars
 
-The bars appear below the center of the screen while your pet is summoned. Hold Shift and drag the orange bar with the left mouse button. Both bars move together. Release the mouse button to save the position for that character.
+By default, both bars appear below the center of the screen only while you are in combat and your pet is summoned. Use /pfb always to show both bars whenever the pet is summoned, including out of combat. Use /pfb combat to restore combat-only visibility. The choice is saved per character. Hold Shift and drag the orange bar with the left mouse button. Both bars move together. Release the mouse button to save the position for that character.
 
 Reading the bars
 
@@ -48,7 +48,7 @@ The addon assumes Claw costs 25 Focus, Bite costs 35, and each Bestial Disciplin
 
 Testing and troubleshooting
 
-- /pfb test starts a 10-second display test without casting Bite. Summon your pet first so you can see the bars.
+- /pfb test starts a 10-second display test without casting Bite. Summon your pet first and use /pfb always if testing out of combat.
 - /pfb debug toggles pet spell ID messages in chat. Use it once, have your pet cast Bite, then run it again to turn logging off.
 - /pfb prints the available commands.
 

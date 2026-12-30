@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Pet Focus Bar
 ## Notes: A movable numeric pet focus bar with Bite countdown and Bestial Discipline detection.
-## Version: 1.3.0
-## SavedVariablesPerCharacter: PetFocusBarPosition, PetFocusBarBD
+## Version: 1.4.0
+## SavedVariablesPerCharacter: PetFocusBarPosition, PetFocusBarBD, PetFocusBarAlways
 
 PetFocusBar.lua

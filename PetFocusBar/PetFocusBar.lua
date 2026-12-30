@@ -36,8 +36,12 @@ anchor:SetScript("OnHide", function(self)
     self:StopMovingOrSizing()
 end)
 
+-- Track Blizzard's combat transition events explicitly; combat lockdown
+-- can begin just after PLAYER_REGEN_DISABLED is delivered.
+local inCombat = InCombatLockdown() and true or false
+
 local function UpdateBar()
-    if not UnitExists("pet") then
+    if not UnitExists("pet") or (not inCombat and not PetFocusBarAlways) then
         anchor:Hide()
         return
     end
@@ -52,14 +56,22 @@ end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("PLAYER_REGEN_DISABLED")
+events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterUnitEvent("UNIT_PET", "player")
 events:RegisterUnitEvent("UNIT_POWER_UPDATE", "pet")
 events:RegisterUnitEvent("UNIT_MAXPOWER", "pet")
 events:SetScript("OnEvent", function(self, event)
     if event == "PLAYER_ENTERING_WORLD" then
-        local position = PetFocusBarPosition or { x = 0, y = -160 }
-        anchor:SetPoint("CENTER", UIParent, "CENTER", position.x, position.y)
-        self:UnregisterEvent(event)
+        inCombat = InCombatLockdown() and true or false
+        if not anchor:GetPoint() then
+            local position = PetFocusBarPosition or { x = 0, y = -160 }
+            anchor:SetPoint("CENTER", UIParent, "CENTER", position.x, position.y)
+        end
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        inCombat = true
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        inCombat = false
     end
     UpdateBar()
 end)
@@ -101,6 +113,7 @@ local function tooltip(self)
     GameTooltip:AddLine(status(), 1, 1, 1)
     GameTooltip:AddLine("Shift + left drag to move", .8, .8, .8)
     GameTooltip:AddLine("/pfb bd auto, 0, 1 or 2", .8, .8, .8)
+    GameTooltip:AddLine("/pfb combat or /pfb always", .8, .8, .8)
     GameTooltip:Show()
 end
 anchor:SetScript("OnEnter", tooltip)
@@ -250,7 +263,15 @@ SLASH_PETFOCUSBAR1 = "/pfb"
 SlashCmdList.PETFOCUSBAR = function(msg)
     msg = msg:lower():match("^%s*(.-)%s*$")
     local choice = msg:match("^bd%s+(%w+)$")
-    if msg == "bd" or choice then
+    if msg == "combat" then
+        PetFocusBarAlways = nil
+        UpdateBar()
+        print("PetFocusBar: combat-only visibility")
+    elseif msg == "always" then
+        PetFocusBarAlways = true
+        UpdateBar()
+        print("PetFocusBar: always visible with a summoned pet")
+    elseif msg == "bd" or choice then
         if choice == "auto" then PetFocusBarBD = nil
         elseif choice == "on" then PetFocusBarBD = 2
         elseif choice == "off" then PetFocusBarBD = 0
@@ -258,7 +279,11 @@ SlashCmdList.PETFOCUSBAR = function(msg)
         elseif choice then print("/pfb bd auto, off, on, 0, 1 or 2") return end
         refresh()
         print("PetFocusBar: "..status())
-    elseif msg == "test" then expires = GetTime() + 10
+    elseif msg == "test" then
+        expires = GetTime() + 10
+        if not anchor:IsShown() then
+            print("PetFocusBar: summon your pet and use /pfb always to see the test out of combat.")
+        end
     elseif msg == "debug" then debugMode = not debugMode; print("PetFocusBar debug:", debugMode)
-    else print("PetFocusBar: /pfb bd [auto|0|1|2|off|on], /pfb test, /pfb debug") end
+    else print("PetFocusBar: /pfb bd [auto|0|1|2|off|on], /pfb combat, /pfb always, /pfb test, /pfb debug") end
 end
